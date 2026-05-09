@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Интерактивный Квиз</title>
+		<style>
+			/* CSS СТИЛИ */
+			@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap");
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				background: #eef2f3;
+				background: linear-gradient(135deg, #8e44ad, #3498db);
+				font-family: "Poppins", sans-serif;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: 100vh;
+				margin: 0;
+			}
+
+			.quiz-container {
+				background-color: #fff;
+				border-radius: 15px;
+				box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+				width: 500px;
+				max-width: 95%;
+				overflow: hidden;
+				position: relative;
+			}
+
+			/* Шкала прогресса */
+			.progress-container {
+				width: 100%;
+				height: 8px;
+				background-color: #f0f0f0;
+			}
+
+			.progress-bar {
+				width: 0%;
+				height: 100%;
+				background-color: #2ecc71;
+				transition: width 0.4s ease;
+			}
+
+			.quiz-header {
+				padding: 3rem;
+			}
+
+			h2 {
+				margin: 0;
+				padding-bottom: 1.5rem;
+				text-align: center;
+				font-size: 1.4rem;
+			}
+
+			ul {
+				list-style-type: none;
+				padding: 0;
+			}
+
+			ul li {
+				font-size: 1.1rem;
+				margin: 0.8rem 0;
+				background: #f8f9fa;
+				border: 2px solid #eee;
+				border-radius: 8px;
+				padding: 10px 15px;
+				transition: 0.2s;
+				display: flex;
+				align-items: center;
+			}
+
+			ul li:hover {
+				background: #f1f1f1;
+			}
+
+			ul li label {
+				cursor: pointer;
+				width: 100%;
+				margin-left: 10px;
+			}
+
+			input[type="radio"] {
+				cursor: pointer;
+				width: 18px;
+				height: 18px;
+			}
+
+			/* Состояния блокировки и подсветки */
+			.disabled {
+				pointer-events: none; /* Запрещает нажимать повторно */
+			}
+
+			.correct-answer {
+				border-color: #2ecc71 !important;
+				background-color: #d4edda !important;
+				color: #155724;
+			}
+
+			.wrong-answer {
+				border-color: #e74c3c !important;
+				background-color: #f8d7da !important;
+				color: #721c24;
+			}
+
+			button {
+				background-color: #2c3e50;
+				color: #fff;
+				border: none;
+				display: block;
+				width: 100%;
+				cursor: pointer;
+				font-size: 1.1rem;
+				font-family: inherit;
+				padding: 1.2rem;
+				transition: 0.3s;
+			}
+
+			button:hover {
+				background-color: #34495e;
+			}
+
+			button:disabled {
+				background-color: #bdc3c7;
+				cursor: not-allowed;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="quiz-container" id="quiz">
+			<div class="progress-container">
+				<div class="progress-bar" id="progress"></div>
+			</div>
+			<div class="quiz-header">
+				<h2 id="question">Загрузка...</h2>
+				<ul id="answers-list">
+					<li>
+						<input type="radio" name="answer" id="a" class="answer" />
+						<label for="a" id="a_text">Вариант А</label>
+					</li>
+					<li>
+						<input type="radio" name="answer" id="b" class="answer" />
+						<label for="b" id="b_text">Вариант Б</label>
+					</li>
+					<li>
+						<input type="radio" name="answer" id="c" class="answer" />
+						<label for="c" id="c_text">Вариант В</label>
+					</li>
+					<li>
+						<input type="radio" name="answer" id="d" class="answer" />
+						<label for="d" id="d_text">Вариант Г</label>
+					</li>
+				</ul>
+			</div>
+			<button id="submit">Следующий вопрос</button>
+		</div>
+
+		<script>
+			const quizData = [
+				{
+					question: "Дааратда канча парз бар?",
+					a: "3",
+					b: "4",
+					c: "5",
+					d: "6",
+					correct: "b",
+				},
+				{
+					question:
+						"Эскерткин эскертуу момундарга пайда берет. - деген аят Кураандын кайсы суроосундо келет?",
+					a: "Фуссилат",
+					b: "Раад",
+					c: "Зарият",
+					d: "Вакия",
+					correct: "c",
+				},
+				{
+					question: "Жаназа намаз канча такбир бар туура жооп тап?",
+					a: "1",
+					b: "2",
+					c: "3",
+					d: "4",
+					correct: "d",
+				},
+				{
+					question:  "Кайсы сурооону ар куну кечеси окуп журсо ошол адам кембагалчылык корбойт деп айткан?",
+					a: "Хадид",
+					b: "Вакия",
+					c: "Ясин",
+					d: "Рохман",
+					correct: "b",
+				},
+			];
+
+			const quiz = document.getElementById("quiz");
+			const answerEls = document.querySelectorAll(".answer");
+			const questionEl = document.getElementById("question");
+			const a_text = document.getElementById("a_text");
+			const b_text = document.getElementById("b_text");
+			const c_text = document.getElementById("c_text");
+			const d_text = document.getElementById("d_text");
+			const submitBtn = document.getElementById("submit");
+			const progressBar = document.getElementById("progress");
+			const answersList = document.getElementById("answers-list");
+
+			let currentQuiz = 0;
+			let score = 0;
+
+			loadQuiz();
+
+			function loadQuiz() {
+				deselectAnswers();
+				answersList.classList.remove("disabled"); // Снимаем блокировку
+
+				// Сбрасываем цвета оформления
+				const listItems = answersList.querySelectorAll("li");
+				listItems.forEach((li) => (li.className = ""));
+
+				const currentQuizData = quizData[currentQuiz];
+				questionEl.innerText = currentQuizData.question;
+				a_text.innerText = currentQuizData.a;
+				b_text.innerText = currentQuizData.b;
+				c_text.innerText = currentQuizData.c;
+				d_text.innerText = currentQuizData.d;
+
+				// Обновляем прогресс
+				const progressPercent = (currentQuiz / quizData.length) * 100;
+				progressBar.style.width = `${progressPercent}%`;
+
+				submitBtn.disabled = true; // Кнопка не активна, пока не выбран ответ
+			}
+
+			function deselectAnswers() {
+				answerEls.forEach((answerEl) => (answerEl.checked = false));
+			}
+
+			function getSelected() {
+				let answer;
+				answerEls.forEach((answerEl) => {
+					if (answerEl.checked) {
+						answer = answerEl.id;
+					}
+				});
+				return answer;
+			}
+
+			// Логика при клике на ответ
+			answerEls.forEach((answerEl) => {
+				answerEl.addEventListener("change", () => {
+					const selected = answerEl.id;
+					const correct = quizData[currentQuiz].correct;
+
+					// Блокируем выбор
+					answersList.classList.add("disabled");
+					submitBtn.disabled = false;
+
+					// Подсвечиваем правильно/неправильно
+					const selectedLi = answerEl.parentElement;
+					const correctLi = document.getElementById(correct).parentElement;
+
+					if (selected === correct) {
+						selectedLi.classList.add("correct-answer");
+						score++;
+					} else {
+						selectedLi.classList.add("wrong-answer");
+						correctLi.classList.add("correct-answer");
+					}
+				});
+			});
+
+			submitBtn.addEventListener("click", () => {
+				currentQuiz++;
+
+				if (currentQuiz < quizData.length) {
+					loadQuiz();
+				} else {
+					progressBar.style.width = `100%`;
+					quiz.innerHTML = `
+                    <div style="padding: 3rem; text-align: center;">
+                        <h2>Тест завершен!</h2>
+                        <p style="font-size: 1.2rem;">Ваш результат: <b>${score}/${quizData.length}</b></p>
+                        
+                    </div>
+                `;
+				}
+			});
+		</script>
+	</body>
+</html>
